@@ -3,6 +3,8 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { redis } from "../queue/redisClient.js";
 
+import { addNotificationJob } from "../queue/notificationQueue.js";
+
 dotenv.config();
 
 const app = express();
@@ -27,6 +29,20 @@ app.get("/test-redis", async (req, res) => {
     console.error(err);
     res.status(500).json({ error: "Redis failed" });
   }
+});
+
+//add notification
+app.post("/notify",async(req,res)=>{
+    console.log("JOB RECEIVED:", req.body, typeof req.body);
+    try{
+        const job=req.body;//body containing userid,type,mssg
+        await addNotificationJob(job);//queue.lpush
+        res.json({message:"Notification queued"});
+    }
+    catch(err){
+        console.error(err);
+        res.status(500).json({error:"Faield to queue notificaiton"});
+    }
 });
 
 const PORT=3000;
