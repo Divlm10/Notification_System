@@ -7,6 +7,10 @@ import { redis } from "../queue/redisClient.js";
 import { addNotificationJob } from "../queue/notificationQueue.js";
 import { initSocket } from "../websocket/socketServer.js";
 
+import notificationRoutes from "./routes/notificationRoutes.js";
+
+
+
 dotenv.config();
 
 const app = express();
@@ -49,6 +53,8 @@ app.post("/notify",async(req,res)=>{
         res.status(500).json({error:"Faield to queue notificaiton"});
     }
 });
+//ROUTES
+app.use("/notifications",notificationRoutes);//register notification route in server
 
 const PORT=3000;
 
