@@ -8,6 +8,7 @@ import { addNotificationJob } from "../queue/notificationQueue.js";
 import { initSocket } from "../websocket/socketServer.js";
 
 import notificationRoutes from "./routes/notificationRoutes.js";
+import preferenceRoutes from "./routes/preferenceRoutes.js";
 
 
 
@@ -40,6 +41,14 @@ app.get("/", (req, res) => {
 //   }
 // });
 
+
+app.get("/clear-queues", async (req, res) => {
+  await redis.del("notif:high");
+  await redis.del("notif:medium");
+  await redis.del("notif:low");
+  res.send("Queues cleared ✅");
+});
+
 //add notification
 app.post("/notify",async(req,res)=>{
     console.log("JOB RECEIVED:", req.body, typeof req.body);
@@ -50,11 +59,12 @@ app.post("/notify",async(req,res)=>{
     }
     catch(err){
         console.error(err);
-        res.status(500).json({error:"Faield to queue notificaiton"});
+        res.status(500).json({error:"Failed to queue notificaiton"});
     }
 });
 //ROUTES
 app.use("/notifications",notificationRoutes);//register notification route in server
+app.use("/preferences",preferenceRoutes);
 
 const PORT=3000;
 
