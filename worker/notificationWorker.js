@@ -3,12 +3,24 @@ import { sendWebsocketNotification } from "../services/websocketService.js";
 import { saveNotification } from "../models/notificationModel.js";
 import { getPreferences } from "../models/preferenceModel.js";
 import { handleBatch } from "../services/batchService.js";
+import { isDuplicate, markProcessed } from "../services/idempotencyService.js";
 
 console.log("Worker started...");
 
 async function processJob(job) {
   try {
     console.log("Processing job:", job);
+
+    //check duplicate
+    if(job.eventId){
+      const duplicate=await isDuplicate(job.eventId);
+
+      if(duplicate){
+        //true->skip
+        console.log("Skipping duplicate event:",job.eventId);
+        return;
+      }
+    }
 
     // simulate failure for testing
     if (Math.random() < 0.3) {
@@ -23,6 +35,10 @@ async function processJob(job) {
     }
 
     await saveNotification(job);
+    //mark as processed
+    if (job.eventId) {
+      await markProcessed(job.eventId);
+    }
     // sendWebsocketNotification(job);
     const prefs=await getPreferences(job.userId);
     console.log("PREFERENCES:", prefs);
@@ -35,7 +51,8 @@ async function processJob(job) {
         console.log("WebSocket disabled for user");
     }
 
-     console.log("✅ Sent:", job.message);
+    //  console.log("✅ Sent:", job.message);
+     console.log("✅ Success");
 
   } catch (err) {
     console.error("❌ Failed:", err.message);
